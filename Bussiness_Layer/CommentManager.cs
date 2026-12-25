@@ -1,47 +1,82 @@
 ﻿using Bussiness_Layer.Abstraction;
 using DataAccess.Models;
 using DataAccess.Repositories.Abstraction;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Bussiness_Layer
 {
-    public class CommentManager:ICommentManager
+    public class CommentManager : ICommentManager
     {
-        ICommentRepository _commentRepo;
+        private readonly ICommentRepository _commentRepo;
+
         public CommentManager(ICommentRepository commentRepository)
         {
             _commentRepo = commentRepository;
         }
 
-        public async Task AddComment(Comments[] comment)
+        public async Task AddComment(int authenticatedUserId, Comments[] comments)
         {
-            await _commentRepo.AddComment(comment);
+            if (comments is null || comments.Length == 0)
+            {
+                throw new ArgumentException("At least one comment is required.", nameof(comments));
+            }
+
+            foreach (Comments item in comments)
+            {
+                if (item is null)
+                {
+                    throw new ArgumentException("Comment items must not be null.", nameof(comments));
+                }
+
+                item.UID = authenticatedUserId;
+            }
+
+            await _commentRepo.AddComment(comments).ConfigureAwait(false);
         }
 
-        public async Task DeleteComment(int CID, int PID,int UID)
+        public async Task<int> DeleteComment(int CID, int PID, int authenticatedUserId)
         {
-            await _commentRepo.DeleteComment(CID, PID,UID);
+            return await _commentRepo.DeleteComment(CID, PID, authenticatedUserId).ConfigureAwait(false);
         }
 
         public async Task<List<Comments>> GetAllComments()
         {
-            var result=await _commentRepo.GetAllComments();
-            return result;
+            return await _commentRepo.GetAllComments().ConfigureAwait(false);
         }
 
         public async Task<List<Comments>> GetComment(int PID)
         {
-            var result= await _commentRepo.GetComment(PID);
-            return result;
+            return await _commentRepo.GetComment(PID).ConfigureAwait(false);
         }
 
-        public async Task UpdateComment(Comments[] comment)
+        public async Task UpdateComment(int authenticatedUserId, Comments[] comments)
         {
-            await _commentRepo.UpdateComment(comment);
+            if (comments is null || comments.Length == 0)
+            {
+                throw new ArgumentException("At least one comment is required.", nameof(comments));
+            }
+
+            foreach (Comments item in comments)
+            {
+                if (item is null)
+                {
+                    throw new ArgumentException("Comment items must not be null.", nameof(comments));
+                }
+
+                Comments? existing = await _commentRepo.GetCommentById(item.CID).ConfigureAwait(false);
+                if (existing is null)
+                {
+                    throw new KeyNotFoundException($"Comment {item.CID} was not found.");
+                }
+
+                if (existing.UID != authenticatedUserId)
+                {
+                    throw new UnauthorizedAccessException("Cannot update another user's comment.");
+                }
+
+                item.UID = authenticatedUserId;
+            }
+
+            await _commentRepo.UpdateComment(comments).ConfigureAwait(false);
         }
     }
 }

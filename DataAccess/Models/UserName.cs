@@ -9,6 +9,6 @@ namespace DataAccess.Models
     public class UserName : IUsers
     {
         public int UID { get; set ; }
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
     }
 }

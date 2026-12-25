@@ -1,20 +1,16 @@
-﻿using DataAccess.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Bussiness_Layer.DTOs;
+using DataAccess.Models;
 
 namespace Bussiness_Layer.Abstraction
 {
     public interface IUserManager
     {
-        public Task<List<Users>> GetAllUserInfo();
-        public Task RegisterUser(Users user);
-        public Task<List<Users>> GetUserByEmailId();
-        public Task UpdateUsers(Users user);
-        public Task DeleteUser(int id);
-        public Task<int> GetPassword(Login login);
-        public Task<List<UserName>> GetUserName();
+        Task<List<UserResponseDto>> GetAllUserInfo();
+        Task<bool> RegisterUser(RegisterUserRequestDto user);
+        Task<List<UserResponseDto>> GetUserByEmailId();
+        Task<bool> UpdateUsers(int authenticatedUserId, UpdateUserRequestDto user);
+        Task<int> DeleteUser(int authenticatedUserId, int targetUserId);
+        Task<UserResponseDto?> Login(Login login);
+        Task<List<UserName>> GetUserName();
     }
 }

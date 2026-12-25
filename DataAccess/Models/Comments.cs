@@ -8,7 +8,7 @@ namespace DataAccess.Models
 {
     public class Comments:CommentIDs
     {
-        public string CommentDetails { get; set; }
+        public string CommentDetails { get; set; } = string.Empty;
         public DateTime TimeStamp { get; set; }
     }
     public class CommentIDs

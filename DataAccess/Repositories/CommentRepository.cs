@@ -1,59 +1,94 @@
-﻿using DataAccess.DBContext;
+﻿using Dapper;
+using DataAccess.DBContext;
 using DataAccess.Models;
 using DataAccess.Repositories.Abstraction;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DataAccess.Repositories
 {
-    public class CommentRepository:ICommentRepository
+    public class CommentRepository : ICommentRepository
     {
-        IDatabaseContext _dbContext;
+        private readonly IDatabaseContext _dbContext;
+
         public CommentRepository(IDatabaseContext databaseContext)
         {
-            _dbContext = databaseContext;            
+            _dbContext = databaseContext;
         }
 
         public async Task AddComment(Comments[] comment)
         {
-            string sql = "insert into Comments values(@CommentDetails,@UID,getdate(),@PID)";
-            foreach (var item in comment)
+            if (comment is null)
             {
-                await _dbContext.ExecuteCommand<Comments>(sql, item);
-            }          
-           
+                throw new ArgumentNullException(nameof(comment));
+            }
+
+            if (comment.Length == 0)
+            {
+                return;
+            }
+
+            const string sql = "INSERT INTO Comments (CommentDetails, UID, TimeStamp, PID) VALUES (@CommentDetails, @UID, SYSUTCDATETIME(), @PID)";
+            await _dbContext.ExecuteInTransactionAsync(async (connection, transaction) =>
+            {
+                foreach (var item in comment)
+                {
+                    await connection.ExecuteAsync(
+                        sql,
+                        new { item.CommentDetails, item.UID, item.PID },
+                        transaction).ConfigureAwait(false);
+                }
+            }).ConfigureAwait(false);
         }
-        public async Task DeleteComment(int CID, int PID, int UID )
+
+        public async Task<int> DeleteComment(int CID, int PID, int UID)
         {
-            string sql = $"delete from Comments where PID='{PID}' and CID='{CID}'and UID='{UID}' ";
-            await _dbContext.ExecuteCommand<Comments>(sql, new {PID,CID,UID});
+            const string sql = "DELETE FROM Comments WHERE PID = @PID AND CID = @CID AND UID = @UID";
+            return await _dbContext.ExecuteAsync(sql, new { PID, CID, UID }).ConfigureAwait(false);
         }
 
         public async Task<List<Comments>> GetAllComments()
         {
-            string sql = "select * from Comments";
-            var result = await _dbContext.ExecuteCommand<Comments>(sql, null);
+            const string sql = "SELECT CID, PID, UID, CommentDetails, TimeStamp FROM Comments";
+            var result = await _dbContext.ExecuteCommand<Comments>(sql).ConfigureAwait(false);
             return result.ToList();
         }
 
         public async Task<List<Comments>> GetComment(int PID)
         {
-            string sql = $"select * from Comments where PID='{PID}'";
-            var result=await _dbContext.ExecuteCommand<Comments>(sql,PID); 
+            const string sql = "SELECT CID, PID, UID, CommentDetails, TimeStamp FROM Comments WHERE PID = @PID";
+            var result = await _dbContext.ExecuteCommand<Comments>(sql, new { PID }).ConfigureAwait(false);
             return result.ToList();
+        }
+
+        public async Task<Comments?> GetCommentById(int cid)
+        {
+            const string sql = "SELECT CID, PID, UID, CommentDetails, TimeStamp FROM Comments WHERE CID = @CID";
+            var result = await _dbContext.ExecuteCommand<Comments>(sql, new { CID = cid }).ConfigureAwait(false);
+            return result.FirstOrDefault();
         }
 
         public async Task UpdateComment(Comments[] comment)
         {
-            string sql = $"update Comments set CommentDetails=@CommentDetails where UID=@UID and PID=@PID and CID=@CID";
-            foreach (var item in comment)
+            if (comment is null)
             {
-                await _dbContext.ExecuteCommand<Comments>(sql, item);
+                throw new ArgumentNullException(nameof(comment));
             }
-            
+
+            if (comment.Length == 0)
+            {
+                return;
+            }
+
+            const string sql = "UPDATE Comments SET CommentDetails = @CommentDetails WHERE UID = @UID AND PID = @PID AND CID = @CID";
+            await _dbContext.ExecuteInTransactionAsync(async (connection, transaction) =>
+            {
+                foreach (var item in comment)
+                {
+                    await connection.ExecuteAsync(
+                        sql,
+                        new { item.CommentDetails, item.UID, item.PID, item.CID },
+                        transaction).ConfigureAwait(false);
+                }
+            }).ConfigureAwait(false);
         }
     }
 }

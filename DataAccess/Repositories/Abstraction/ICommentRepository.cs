@@ -10,9 +10,10 @@ namespace DataAccess.Repositories.Abstraction
     public interface ICommentRepository
     {
         public Task<List<Comments>> GetComment(int PID);
+        public Task<Comments?> GetCommentById(int cid);
         public Task<List<Comments>> GetAllComments();
         public Task AddComment(Comments[] comment);
         public Task UpdateComment(Comments[] comment);
-        public Task DeleteComment(int CID, int PID, int UID);
+        public Task<int> DeleteComment(int CID, int PID, int UID);
     }
 }

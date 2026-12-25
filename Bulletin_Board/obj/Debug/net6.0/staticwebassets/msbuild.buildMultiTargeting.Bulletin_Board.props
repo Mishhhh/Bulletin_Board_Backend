@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\Bulletin_Board.props" />
-</Project>

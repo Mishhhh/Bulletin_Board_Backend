@@ -12,8 +12,10 @@ namespace DataAccess.Repositories.Abstraction
         public Task<List<Users>> GetAllUser();
         public Task Register(Users users);
         public Task<List<Users>> GetUserEmails();
+        public Task<Users?> GetUserByEmail(string email);
+        public Task<Users?> GetUserById(int uid);
         public Task UpdateUser(Users user);
-        public Task DeleteUser(int id);
+        public Task<int> DeleteUser(int id);
         public Task<int> GetPass(Login login);
         public Task<List<UserName>> GetUserName();
     }
